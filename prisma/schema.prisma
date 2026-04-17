@@ -1,0 +1,149 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Memory {
+  id            String   @id @default(cuid())
+  title         String
+  content       String?
+  sourceType    String   // notes, photos, messages, bookmarks, calendar
+  sourceLabel   String   // display label for the source
+  createdAt     DateTime @default(now())
+  capturedAt    DateTime?
+  people        String   @default("[]") // JSON string array
+  emotion       String?  // nostalgic, excited, anxious, inspired, etc.
+  location      String?
+  tags          String   @default("[]") // JSON string array
+  importance    Int      @default(50)   // 0-100 score
+  embeddingHint String?  // lightweight semantic summary
+  thumbnailUrl  String?
+  color         String   @default("#8B5CF6")
+  isPinned      Boolean  @default(false)
+  
+  // Relations
+  collections   CollectionMemory[]
+  clusters      ClusterMemory[]
+  shareArtifacts ShareArtifactMemory[]
+  
+  @@map("memories")
+}
+
+model Collection {
+  id            String   @id @default(cuid())
+  name          String
+  description   String?
+  theme         String?  // mood or purpose label
+  color         String   @default("#8B5CF6")
+  coverMemoryId String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  memoryCount   Int      @default(0)
+  shareSlug     String?  @unique
+  
+  // Relations
+  memories      CollectionMemory[]
+  shareArtifacts ShareArtifact[]
+  
+  @@map("collections")
+}
+
+model CollectionMemory {
+  id           String   @id @default(cuid())
+  collectionId String
+  memoryId     String
+  addedAt      DateTime @default(now())
+  
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  memory       Memory     @relation(fields: [memoryId], references: [id], onDelete: Cascade)
+  
+  @@unique([collectionId, memoryId])
+  @@map("collection_memories")
+}
+
+model Cluster {
+  id       String @id @default(cuid())
+  query    String?
+  title    String
+  summary  String?
+  emotion  String?
+  people   String @default("[]") // JSON string array
+  score    Float  @default(0)
+  centerX  Float  @default(0)
+  centerY  Float  @default(0)
+  
+  // Relations
+  memories ClusterMemory[]
+  
+  @@map("clusters")
+}
+
+model ClusterMemory {
+  id        String @id @default(cuid())
+  clusterId String
+  memoryId  String
+  
+  cluster   Cluster @relation(fields: [clusterId], references: [id], onDelete: Cascade)
+  memory    Memory  @relation(fields: [memoryId], references: [id], onDelete: Cascade)
+  
+  @@unique([clusterId, memoryId])
+  @@map("cluster_memories")
+}
+
+model TimelineGroup {
+  id          String   @id @default(cuid())
+  label       String
+  startDate   DateTime
+  endDate     DateTime
+  memoryIds   String   @default("[]") // JSON string array
+  summary     String?
+  patternTags String   @default("[]") // JSON string array
+  
+  @@map("timeline_groups")
+}
+
+model PatternAnnotation {
+  id                String @id @default(cuid())
+  type              String // recurring-person, inspiration-spike, emotional-shift
+  label             String
+  description       String?
+  relatedMemoryIds  String @default("[]") // JSON string array
+  
+  @@map("pattern_annotations")
+}
+
+model ShareArtifact {
+  id               String   @id @default(cuid())
+  collectionId     String?
+  title            String
+  summary          String?
+  style            String   @default("default")
+  previewImageUrl  String?
+  downloadUrl      String?
+  createdAt        DateTime @default(now())
+  
+  // Relations
+  collection       Collection? @relation(fields: [collectionId], references: [id])
+  memories         ShareArtifactMemory[]
+  
+  @@map("share_artifacts")
+}
+
+model ShareArtifactMemory {
+  id             String @id @default(cuid())
+  shareArtifactId String
+  memoryId       String
+  
+  shareArtifact  ShareArtifact @relation(fields: [shareArtifactId], references: [id], onDelete: Cascade)
+  memory         Memory        @relation(fields: [memoryId], references: [id], onDelete: Cascade)
+  
+  @@unique([shareArtifactId, memoryId])
+  @@map("share_artifact_memories")
+}
