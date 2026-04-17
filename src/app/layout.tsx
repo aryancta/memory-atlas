@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { Inter, Geist } from "next/font/google"
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
-import { Toaster } from "@/components/ui/toaster"
+import { Toaster } from "@/components/ui/sonner"
 import { APP_CONFIG } from "@/lib/constants"
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" })
