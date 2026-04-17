@@ -1,12 +1,12 @@
 import type { Metadata } from "next"
-import { Inter, Geist } from "next/font/google"
+import { Inter, Space_Grotesk } from "next/font/google"
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Toaster } from "@/components/ui/sonner"
 import { APP_CONFIG } from "@/lib/constants"
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" })
-const geist = Geist({ subsets: ["latin"], variable: "--font-geist" })
+const spaceGrotesk = Space_Grotesk({ subsets: ["latin"], variable: "--font-space-grotesk" })
 
 export const metadata: Metadata = {
   title: {
@@ -58,7 +58,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${inter.variable} ${geist.variable} font-inter antialiased`}>
+      <body className={`${inter.variable} ${spaceGrotesk.variable} font-inter antialiased`}>
         <ThemeProvider
           attribute="class"
           defaultTheme="dark"
