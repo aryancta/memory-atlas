@@ -11,6 +11,7 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { SiteHeader } from "@/components/site-header"
 import { SearchBar } from "@/components/search-bar"
 import { ViewToggle } from "@/components/view-toggle"
+import { ConstellationCanvas } from "@/components/constellation-canvas"
 import { useAppStore } from "@/store/use-app-store"
 import { 
   Plus, 
@@ -22,7 +23,7 @@ import {
   Settings,
   History
 } from "lucide-react"
-import { Collection } from "@/lib/types"
+import { Collection, MemoryNode } from "@/lib/types"
 import { formatMemoryCount, formatTimeAgo } from "@/lib/utils"
 
 export default function DashboardPage() {
@@ -32,7 +33,12 @@ export default function DashboardPage() {
     isSearching,
     collections,
     setCollections,
-    setCollectionDialogOpen 
+    setCollectionDialogOpen,
+    searchFilters,
+    setSearchResults,
+    setIsSearching,
+    selectedMemoryId,
+    setSelectedMemoryId
   } = useAppStore()
   
   const [recentSearches] = useState([
@@ -90,8 +96,40 @@ export default function DashboardPage() {
   }, [setCollections])
 
   const handleSearch = async (query: string) => {
-    // This will be implemented when we build the constellation view
-    console.log('Searching for:', query)
+    if (!query.trim()) return
+    
+    setIsSearching(true)
+    
+    try {
+      const response = await fetch('/api/search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          query, 
+          filters: searchFilters 
+        })
+      })
+      
+      if (response.ok) {
+        const results = await response.json()
+        setSearchResults(results)
+      } else {
+        console.error('Search failed:', response.statusText)
+        // Set mock results as fallback
+        setSearchResults({
+          query,
+          clusters: [],
+          nodes: [],
+          suggestions: ['Try a different search', 'Browse collections instead'],
+          summary: `No results found for "${query}"`,
+          totalResults: 0
+        })
+      }
+    } catch (error) {
+      console.error('Search error:', error)
+    } finally {
+      setIsSearching(false)
+    }
   }
 
   return (
@@ -324,14 +362,22 @@ export default function DashboardPage() {
                       </div>
                     </div>
                     
-                    {/* Constellation/Timeline will be rendered here */}
-                    <div className="h-[400px] rounded-lg border border-white/10 bg-white/5 flex items-center justify-center">
-                      <p className="text-white/60">
-                        {currentView === 'constellation' 
-                          ? 'Constellation visualization will be rendered here' 
-                          : 'Timeline visualization will be rendered here'
-                        }
-                      </p>
+                    {/* Constellation/Timeline Views */}
+                    <div className="h-[500px]">
+                      {currentView === 'constellation' ? (
+                        <ConstellationCanvas
+                          nodes={searchResults.nodes}
+                          edges={[]} // Will be populated with actual edges
+                          selectedNodeId={selectedMemoryId}
+                          onNodeSelect={setSelectedMemoryId}
+                          onNodeHover={(nodeId) => console.log('Hovering:', nodeId)}
+                          className="w-full h-full bg-cosmic-deep/20 border border-white/10 rounded-lg"
+                        />
+                      ) : (
+                        <div className="h-full rounded-lg border border-white/10 bg-white/5 flex items-center justify-center">
+                          <p className="text-white/60">Timeline visualization coming soon</p>
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}
